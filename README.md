@@ -17,3 +17,5 @@ A Windows app around the FoodBill website (https://fb.ttechnology.in). Screens, 
 Billing without internet is the website's work (version 1.4 or newer, see OFFLINE-SYNC.md there). The app writes unsent bills to the disk at once, so a power cut does not lose them, and warns on closing while bills wait.
 
 `npm install`, then `npm start` to run it, `npm test` for the tests and `npm run dist` for the installer in `dist/`. To use another address, set `"site"` in `foodbill-pc.json`.
+
+To publish a new version, raise `version` in `package.json`, then open **Actions**, **Publish Windows app** and press **Run workflow**.

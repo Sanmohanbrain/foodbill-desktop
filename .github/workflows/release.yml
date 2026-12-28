@@ -1,0 +1,56 @@
+name: Publish Windows app
+
+# Runs only when someone presses "Run workflow".
+# To publish a new version, raise "version" in package.json first.
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+concurrency: release
+
+jobs:
+  publish:
+    runs-on: windows-latest
+    timeout-minutes: 30
+    defaults:
+      run:
+        shell: bash
+    steps:
+      - uses: actions/checkout@v6
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v6
+        with:
+          node-version: 24
+
+      - name: Check that this version is not published yet
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          VERSION=$(node -p "require('./package.json').version")
+          if gh release view "v$VERSION" >/dev/null 2>&1; then
+            echo "::error::Version $VERSION is already published. Raise the version in package.json first."
+            exit 1
+          fi
+          echo "VERSION=$VERSION" >> "$GITHUB_ENV"
+
+      - run: npm ci
+      - run: npm test
+      - run: npm run dist -- --publish never
+
+      - name: Publish the release
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          cp "dist/FoodBill-Setup-$VERSION.exe" FoodBill-Setup.exe
+          SHA=$(sha256sum FoodBill-Setup.exe | cut -d' ' -f1)
+          cat > notes.md <<EOF
+          Download **FoodBill-Setup.exe** below and open it to install. Needs 64-bit Windows 10 or 11.
+
+          The installer is not signed yet, so Windows may show "Windows protected your PC": press **More info**, then **Run anyway**.
+
+          SHA-256: $SHA
+          EOF
+          gh release create "v$VERSION" FoodBill-Setup.exe --target "$GITHUB_SHA" --title "FoodBill for Windows $VERSION" --notes-file notes.md --latest
